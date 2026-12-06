@@ -22,6 +22,11 @@ namespace DivineDragon.PreFlightCheck.Rules
             PreFlightRuleRegistry.Register<OBodyOriginCheckRule>();
             PreFlightRuleRegistry.Register<SkinnedMeshRendererRule>();
             PreFlightRuleRegistry.Register<CharaMaterialTexturesRule>();
+            PreFlightRuleRegistry.Register<BodyTextureImportSettingsRule>();
+            PreFlightRuleRegistry.Register<BodySkinMaterialRule>();
+            PreFlightRuleRegistry.Register<OBodyActedColorRule>();
+            PreFlightRuleRegistry.Register<UBodyOutlineVertexColorsRule>();
+            PreFlightRuleRegistry.Register<UBodyShadowMeshRule>();
 
             // Scene
             PreFlightRuleRegistry.Register<PrefabOverridesInScenesRule>();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DivineDragon.PreFlightCheck;
@@ -22,6 +23,12 @@ namespace DivineDragon.PreFlightCheck.Rules
             ("_MultiMap", "Multi Map"),
             ("_ToonRamp", "Toon Ramp"),
             ("_ToonRampMetal", "Toon Ramp Metal"),
+        };
+
+        private static readonly (string Property, string DisplayName)[] MapSlots =
+        {
+            ("_BaseMap", "Albedo"),
+            ("_MultiMap", "Multi"),
         };
 
         public override string Name => "Character Material Textures";
@@ -74,24 +81,13 @@ namespace DivineDragon.PreFlightCheck.Rules
                     if (!seenMaterials.Add(material))
                         continue;
 
-                    // Only Engage-style toon materials are checked; the ramp slot is the
-                    // fingerprint of that shader family. Foreign shaders are the
-                    // Addressable Shader Check's problem, not ours.
-                    if (material.shader == null || !material.HasProperty("_ToonRamp"))
+                    var missing = GetMissingTextureSlots(material);
+                    if (missing.Length == 0)
                         continue;
-
-                    var missing = RequiredSlots
-                        .Where(s => material.HasProperty(s.Property) && material.GetTexture(s.Property) == null)
-                        .ToList();
-
-                    if (missing.Count == 0)
-                        continue;
-
-                    string missingNames = string.Join(", ", missing.Select(s => s.DisplayName));
 
                     issues.Add(new BuildIssue(
                         assetPath,
-                        $"Material '{material.name}' on '{renderer.name}' is missing: {missingNames}.",
+                        $"Material '{material.name}' on '{renderer.name}' is missing: {string.Join(", ", missing)}.",
                         prefab,
                         DefaultSeverity,
                         this,
@@ -100,7 +96,7 @@ namespace DivineDragon.PreFlightCheck.Rules
                         Targets = new List<IssueTarget>
                         {
                             new IssueTarget(material.name, material,
-                                tooltip: $"Select the material - '{missing[0].DisplayName}' is empty"),
+                                tooltip: $"Select the material - '{missing[0]}' is empty"),
                             new IssueTarget(renderer.name, renderer,
                                 tooltip: "Open the prefab and select this renderer"),
                         }
@@ -109,6 +105,28 @@ namespace DivineDragon.PreFlightCheck.Rules
             }
 
             return issues;
+        }
+
+        private static string[] GetMissingTextureSlots(Material material)
+        {
+            if (material.shader == null)
+                return Array.Empty<string>();
+
+            bool isMapShader = material.shader.name == "CustomRP/Chara/CharaBmap";
+            if (!isMapShader && !material.HasProperty("_ToonRamp"))
+                return Array.Empty<string>();
+
+            var slots = isMapShader ? MapSlots : RequiredSlots;
+            var missing = slots
+                .Where(slot => material.HasProperty(slot.Property) && material.GetTexture(slot.Property) == null)
+                .Select(slot => slot.DisplayName)
+                .ToArray();
+
+            // Stock map costumes such as oBody_Swd0AF_c000 use flat color with both slots empty.
+            if (isMapShader && missing.Length == MapSlots.Length)
+                return Array.Empty<string>();
+
+            return missing;
         }
 
         public override bool AutoFix(BuildIssue issue)

@@ -41,6 +41,20 @@ namespace DivineDragon.PreFlightCheck.Rules
                  !string.Equals(NameBodyType, BodyType, StringComparison.OrdinalIgnoreCase));
         }
 
+        // Material and renderer checks also apply to variantless bodies such as uBody_HumNM1.
+        internal static string GetPrefabBodyType(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath) || !assetPath.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            assetPath = assetPath.Replace('\\', '/');
+            if (assetPath.StartsWith(AddressablesRoot + "/uBody/", StringComparison.OrdinalIgnoreCase))
+                return "uBody";
+            if (assetPath.StartsWith(AddressablesRoot + "/oBody/", StringComparison.OrdinalIgnoreCase))
+                return "oBody";
+            return null;
+        }
+
         internal static bool TryGetInfo(string assetPath, out BodyInfo info)
         {
             info = null;
